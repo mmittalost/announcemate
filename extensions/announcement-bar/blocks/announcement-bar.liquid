@@ -1,0 +1,247 @@
+{% comment %}
+  Announcement Bar theme app extension block.
+  - Supports multiple announcements with per-item status, text color, and link.
+  - Global controls for background, sticky, display mode (single/rotate), marquee, direction, and text alignment.
+{% endcomment %}
+<style>
+  .announcement-bar {
+    width: 100vw;
+    position: relative;
+    left: 50%;
+    margin-left: -50vw;
+    z-index: 999;
+  }
+  
+  .announcement-bar.is-stuck {
+    position: fixed;
+    top: var(--sticky-offset, 0);
+    z-index: 99999;
+    width: 100%;
+    left: 0;
+    right: 0;
+    margin-left: 0;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .announcement-track {
+    width: 100% !important;
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 10px 16px;
+    gap: 24px;
+    animation: none;
+  }
+  
+  .announcement-bar[data-text-align="left"] {
+    text-align: left;
+  }
+  .announcement-bar[data-text-align="left"] .announcement-track {
+    justify-content: flex-start;
+    align-items: flex-start;
+  }
+  
+  .announcement-bar[data-text-align="center"] {
+    text-align: center;
+  }
+  .announcement-bar[data-text-align="center"] .announcement-track {
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .announcement-bar[data-text-align="right"] {
+    text-align: right;
+  }
+  .announcement-bar[data-text-align="right"] .announcement-track {
+    justify-content: flex-end;
+    align-items: flex-end;
+  }
+  
+  .announcement-bar[data-layout="vertical"] .announcement-track {
+    flex-direction: column;
+    padding: 10px 0;
+    gap: 0;
+  }
+  
+  .announcement-bar[data-layout="vertical"] .announcement-item {
+    width: 100%;
+    display: block;
+  }
+  
+  .announcement-item {
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  
+  .announcement-item a {
+    color: inherit;
+    text-decoration: underline;
+  }
+  
+  .announcement-bar[data-marquee="true"] .announcement-track {
+    width: max-content;
+    animation: marquee-left 18s linear infinite;
+  }
+  
+  .announcement-bar[data-marquee="true"][data-marquee-direction="right"] .announcement-track {
+    animation-name: marquee-right;
+  }
+  
+  @keyframes marquee-left {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  
+  @keyframes marquee-right {
+    from { transform: translateX(0); }
+    to { transform: translateX(50%); }
+  }
+  
+  .announcement-item.placeholder {
+    opacity: 0.7;
+    font-style: italic;
+  }  
+</style>
+<div id="announcement-wrapper-{{ block.id }}" class="announcement-wrapper">
+  {% assign announcements = shop.metaobjects['app--308679704577--announcement-bar'].values %}
+  {% assign active_announcements = false %}
+  {% for announcement in announcements %}
+    {% if announcement.status.value == true %}
+      {% assign active_announcements = true %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+
+  {% if active_announcements %}
+  <div
+    id="announcement-bar-{{ block.id }}"
+    class="announcement-bar ostttt"
+    style="background-color: {{ block.settings.background_color }}; --sticky-offset: {{ block.settings.sticky_offset }}px;"
+    data-sticky="{{ block.settings.sticky | json }}"
+    data-marquee="{{ block.settings.enable_marquee | json }}"
+    data-marquee-direction="{{ block.settings.marquee_direction }}"
+    data-layout="{% if block.settings.vertical_layout %}vertical{% else %}horizontal{% endif %}"
+    data-text-align="{{ block.settings.text_align }}">
+  <div class="announcement-track">
+      {% for announcement in announcements %}
+        {% if announcement.status.value == true %}
+          <div
+            class="announcement-item"
+            style="color: {{ announcement.text_color.value | default: '#ffffff' }};"
+          >
+            {% if announcement.link.value != blank %}
+              <a href="{{ announcement.link.value }}" aria-label="Announcement link">
+                {{ announcement.message.value | escape }}
+              </a>
+            {% else %}
+              {{ announcement.message.value | escape }}
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+<script>
+  (() => {
+    const wrapper = document.getElementById("announcement-wrapper-{{ block.id }}");
+    const bar = document.getElementById("announcement-bar-{{ block.id }}");
+
+    if (!wrapper || !bar) return;
+
+    const handleScroll = () => {
+      const isStickyEnabled = bar.getAttribute('data-sticky') === 'true';
+      if (!isStickyEnabled) return;
+
+      const offset = parseInt(getComputedStyle(bar).getPropertyValue('--sticky-offset') || 0);
+      const wrapperRect = wrapper.getBoundingClientRect();
+
+      // If wrapper top reaches the offset, stick it.
+      // We check if wrapper top is <= offset.
+      // But we must also ensure we don't flicker.
+      if (wrapperRect.top <= offset) {
+        bar.classList.add('is-stuck');
+        wrapper.style.height = bar.offsetHeight + 'px';
+      } else {
+        bar.classList.remove('is-stuck');
+        wrapper.style.height = 'auto'; // Let it fit content
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll);
+    
+    // Initial check
+    handleScroll();
+    
+    // Observer for editor changes
+    const observer = new MutationObserver(() => handleScroll());
+    observer.observe(bar, { attributes: true, attributeFilter: ['data-sticky', 'style'] });
+  })();  
+</script>
+{% schema %}
+{
+  "name": "Announcement Bar",
+  "target": "section",
+  "settings": [
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background color",
+      "default": "#111827"
+    },
+    {
+      "type": "checkbox",
+      "id": "vertical_layout",
+      "label": "Vertical Layout",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "sticky",
+      "label": "Sticky",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "sticky_offset",
+      "label": "Sticky Offset (px)",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 0,
+      "info": "Adjust this if the bar overlaps with another sticky header."
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_marquee",
+      "label": "Enable marquee",
+      "default": false
+    },
+    {
+      "type": "select",
+      "id": "marquee_direction",
+      "label": "Marquee direction",
+      "default": "left",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "right", "label": "Right" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "text_align",
+      "label": "Text alignment",
+      "default": "center",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ]
+    }
+  ]
+}
+{% endschema %}
+

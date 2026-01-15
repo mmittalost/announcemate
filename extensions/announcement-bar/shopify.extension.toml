@@ -1,0 +1,11 @@
+name = "announce-mate"
+
+uid = "bfe23def-0fcd-9f29-ce0d-ed157282f9076ab939c6"
+
+type = "theme_app_extension"
+handle = "announcement-bar"
+
+[settings]
+  # You can set runtime_context to "theme" when using app embeds/sections.
+  runtime_context = "theme"
+

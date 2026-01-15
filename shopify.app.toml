@@ -1,0 +1,67 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "55f4c7414c4b08fc7e8a812d8a21ecf7"
+name = "AnnounceMate"
+application_url = "https://ost.agency"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+
+[webhooks]
+api_version = "2026-01"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled" ]
+  uri = "/webhooks/app/uninstalled"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "customers/data_request" ]
+  uri = "/webhooks/customers/data_request"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "customers/redact" ]
+  uri = "/webhooks/customers/redact"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "shop/redact" ]
+  uri = "/webhooks/shop/redact"
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "write_metaobject_definitions,read_metaobject_definitions"
+
+[auth]
+redirect_urls = [ ]
+
+# Extension registration
+[extensions.announcement-bar]
+type = "theme_app_extension"
+path = "extensions/announcement-bar"
+
+# Declarative Metaobject Definition
+# Note: This is an illustrative format for declarative app config. 
+# The actual deployment might require creating these in the Partner Dashboard or using a specific config block 
+# depending on the precise CLI version. However, this is the intended "serverless" way.
+
+[metaobjects.app.announcement-bar]
+name = "Announcement Entry"
+access.admin = "merchant_read_write"
+access.storefront = "public_read"
+
+[metaobjects.app.announcement-bar.fields.message]
+name = "Message"
+type = "single_line_text_field"
+required = true
+
+[metaobjects.app.announcement-bar.fields.text_color]
+name = "Text Color"
+type = "color"
+
+[metaobjects.app.announcement-bar.fields.link]
+name = "Link"
+type = "url"
+
+[metaobjects.app.announcement-bar.fields.status]
+name = "Active Status"
+type = "boolean"
